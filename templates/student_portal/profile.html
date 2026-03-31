@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% block title %}My Profile{% endblock %}
+
+{% block nav %}
+<nav class="bg-white border-b-2 border-saffron shadow-sm">
+  <div class="max-w-7xl mx-auto px-4">
+    <div class="flex items-center justify-between h-12">
+
+      <!-- LEFT NAV -->
+      <div class="flex space-x-1 text-sm font-medium overflow-x-auto">
+
+        <a href="{% url 'student_dashboard' %}"
+          class="px-4 py-2 text-navy-blue hover:bg-light-saffron hover:border-b-2 hover:border-saffron transition whitespace-nowrap">
+          Dashboard
+        </a>
+
+        <a href="{% url 'prediction' %}"
+          class="px-4 py-2 text-navy-blue hover:bg-light-saffron hover:border-b-2 hover:border-saffron transition whitespace-nowrap">
+          Prediction
+        </a>
+
+        <a href="{% url 'view_internships' %}"
+          class="px-4 py-2 text-navy-blue hover:bg-light-saffron hover:border-b-2 hover:border-saffron transition whitespace-nowrap">
+          Internships
+        </a>
+
+        <a href="{% url 'application_status' %}"
+          class="px-4 py-2 text-navy-blue hover:bg-light-saffron hover:border-b-2 hover:border-saffron transition whitespace-nowrap">
+          Applications
+        </a>
+
+        <a href="{% url 'learn_classes' %}"
+          class="px-4 py-2 text-navy-blue hover:bg-light-saffron hover:border-b-2 hover:border-saffron transition whitespace-nowrap">
+          Classes
+        </a>
+
+        <!-- ACTIVE TAB -->
+        <a href="{% url 'my_profile' %}"
+          class="px-4 py-2 text-white bg-navy-blue border-b-2 border-saffron whitespace-nowrap">
+          My Profile
+        </a>
+
+        <a href="{% url 'submit_feedback' %}"
+          class="px-4 py-2 text-navy-blue hover:bg-light-saffron hover:border-b-2 hover:border-saffron transition whitespace-nowrap">
+          Feedback
+        </a>
+
+      </div>
+
+      <!-- RIGHT USER -->
+      <div class="flex items-center space-x-3 ml-3 flex-shrink-0">
+        <span class="text-xs text-gray-600 hidden md:block">
+          👋 {{ request.user.full_name }}
+        </span>
+
+        <a href="{% url 'student_logout' %}"
+          class="px-4 py-1.5 text-sm font-medium text-white bg-red-600 rounded hover:bg-red-700 transition">
+          Logout
+        </a>
+      </div>
+
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<div class="mb-6">
+  <div class="flex items-center gap-2 text-xs">
+    <a href="{% url 'student_dashboard' %}" class="text-navy-blue hover:underline">← Dashboard</a>
+    <span class="text-gray-400">/</span>
+    <span class="text-gray-600 font-medium">My Profile</span>
+  </div>
+
+  <h2 class="text-xl font-bold text-navy-blue mt-2">👤 My Profile</h2>
+</div>
+
+
+<!-- CENTERED PROFILE CARD -->
+<div class="max-w-2xl mx-auto">
+
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+
+    <!-- HEADER -->
+    <div class="bg-gradient-to-r from-navy-blue to-blue-800 px-6 py-5">
+      <h3 class="text-white font-bold text-base">Account Information</h3>
+      <p class="text-blue-200 text-xs mt-1">
+        Manage your personal details and profile settings
+      </p>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="p-6 space-y-5">
+
+      <!-- INFO GRID -->
+      <div class="grid md:grid-cols-2 gap-4">
+
+        <div class="bg-gray-50 rounded-xl p-4 border">
+          <p class="text-xs text-gray-500 uppercase mb-1">Email</p>
+          <p class="font-semibold text-gray-800 break-all">
+            {{ request.user.email }}
+          </p>
+        </div>
+
+        <div class="bg-gray-50 rounded-xl p-4 border">
+          <p class="text-xs text-gray-500 uppercase mb-1">Role</p>
+          <span class="bg-saffron text-white text-xs font-bold px-3 py-1 rounded-full">
+            Student
+          </span>
+        </div>
+
+        <div class="bg-gray-50 rounded-xl p-4 border md:col-span-2">
+          <p class="text-xs text-gray-500 uppercase mb-1">Member Since</p>
+          <p class="font-semibold text-gray-800">
+            {{ request.user.date_joined|date:"d M Y" }}
+          </p>
+        </div>
+
+      </div>
+
+      <!-- DIVIDER -->
+      <div class="border-t pt-5">
+
+        <h3 class="font-bold text-navy-blue mb-4 text-sm">
+          ✏️ Update Profile Name
+        </h3>
+
+        <form method="POST" class="space-y-4">
+          {% csrf_token %}
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1 uppercase">
+              Full Name
+            </label>
+
+            <input type="text"
+              name="full_name"
+              value="{{ request.user.full_name }}"
+              required
+              class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm
+                     focus:outline-none focus:ring-2 focus:ring-navy-blue focus:border-navy-blue
+                     transition">
+          </div>
+
+          <button type="submit"
+            class="bg-navy-blue text-white font-bold px-6 py-2.5 rounded-xl
+                   hover:bg-blue-800 transition shadow-sm text-sm">
+            ✅ Update Profile
+          </button>
+
+        </form>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

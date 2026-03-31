@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+{% block title %}Apply for Internship — PM Internship Scheme{% endblock %}
+
+{% block nav %}
+<style>
+  .student-nav-link{display:inline-flex;align-items:center;padding:8px 14px;font-size:0.8rem;font-weight:500;color:#64748b;white-space:nowrap;border-bottom:2px solid transparent;transition:all 0.18s ease;text-decoration:none;}
+  .student-nav-link:hover{color:#1a3a6b;background:#f8fafc;}
+  .student-nav-link.active{color:#1a3a6b;font-weight:700;border-bottom-color:#FF9933;background:#FFF3E0;}
+</style>
+<nav class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4">
+    <div class="flex items-center justify-between h-12">
+      <div class="flex overflow-x-auto">
+        <a href="{% url 'student_dashboard' %}" class="student-nav-link">Dashboard</a>
+        <a href="{% url 'view_internships' %}" class="student-nav-link active">Internships</a>
+        <a href="{% url 'application_status' %}" class="student-nav-link">Applications</a>
+      </div>
+      <div class="flex items-center gap-3 ml-3 flex-shrink-0">
+        <div style="width:28px;height:28px;border-radius:50%;background:#1a3a6b;color:#fff;font-size:0.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;">{{ request.user.full_name|first|upper }}</div>
+        <a href="{% url 'student_logout' %}" class="px-3 py-1.5 text-xs font-bold text-red-600 border border-red-200 rounded-lg hover:bg-red-600 hover:text-white transition-all">Logout</a>
+      </div>
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<style>
+  .page-wrapper{max-width:780px;margin:0 auto;padding:28px 16px;}
+
+  .form-card{background:#fff;border-radius:20px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06),0 12px 40px rgba(26,58,107,0.09);}
+  .form-header{background:linear-gradient(145deg,#0f2952 0%,#1a3a6b 55%,#1e4a80 100%);padding:24px 28px;position:relative;overflow:hidden;}
+  .form-header::before{content:'';position:absolute;top:-30px;right:-20px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(255,153,51,0.12) 0%,transparent 70%);}
+  .tricolor-strip{height:3px;background:linear-gradient(90deg,#FF9933 33.33%,#fff 33.33%,#fff 66.66%,#138808 66.66%);}
+  .form-body{padding:28px;}
+
+  /* Section styling */
+  .section-title{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:18px;cursor:pointer;user-select:none;transition:all 0.2s;}
+  .section-title:hover{background:#eff6ff;}
+  .section-title h3{font-family:'DM Serif Display',serif;font-size:0.95rem;color:#1a3a6b;margin:0;font-weight:400;}
+  .section-title .icon{font-size:1.1rem;}
+  .section-title .arrow{font-size:0.8rem;color:#94a3b8;margin-left:auto;transition:transform 0.2s;}
+  .section-title.open .arrow{transform:rotate(180deg);}
+  .section-content{margin-bottom:24px;}
+
+  /* Form fields */
+  .field-group{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+  .field-group.single{grid-template-columns:1fr;}
+  @media(max-width:600px){.field-group{grid-template-columns:1fr;}}
+  .field-label{display:block;font-size:0.68rem;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#475569;margin-bottom:5px;}
+  .field-label .req{color:#dc2626;margin-left:2px;}
+  .field-input{width:100%;border:1.5px solid #e2e8f0;border-radius:10px;padding:10px 14px;font-size:0.875rem;color:#1e293b;background:#f8fafc;transition:all 0.2s;outline:none;box-sizing:border-box;font-family:'DM Sans',sans-serif;}
+  .field-input:focus{border-color:#138808;background:#fff;box-shadow:0 0 0 3px rgba(19,136,8,0.08);}
+  .field-input::placeholder{color:#94a3b8;}
+  .field-hint{font-size:0.68rem;color:#94a3b8;margin-top:3px;}
+  .field-textarea{width:100%;border:1.5px solid #e2e8f0;border-radius:10px;padding:10px 14px;font-size:0.875rem;color:#1e293b;background:#f8fafc;transition:all 0.2s;outline:none;box-sizing:border-box;font-family:'DM Sans',sans-serif;resize:vertical;min-height:90px;line-height:1.6;}
+  .field-textarea:focus{border-color:#138808;background:#fff;box-shadow:0 0 0 3px rgba(19,136,8,0.08);}
+  .field-textarea::placeholder{color:#94a3b8;}
+
+  .internship-summary{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:24px;}
+  .internship-summary h3{font-family:'DM Serif Display',serif;font-size:1.05rem;color:#1a3a6b;margin:0 0 10px;}
+  .internship-summary .detail-row{display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:0.82rem;border-bottom:1px solid #f1f5f9;}
+  .internship-summary .detail-row:last-child{border-bottom:none;}
+  .internship-summary .detail-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;min-width:90px;flex-shrink:0;}
+  .internship-summary .detail-value{color:#334155;font-weight:500;}
+
+  .btn-cancel{flex:1;text-align:center;display:block;background:#f8fafc;border:1.5px solid #e2e8f0;color:#64748b;font-weight:700;font-size:0.875rem;padding:13px;border-radius:12px;text-decoration:none;transition:all 0.2s;}
+  .btn-cancel:hover{background:#e2e8f0;}
+  .btn-submit{flex:1;text-align:center;display:block;background:linear-gradient(135deg,#138808,#0a5c06);color:#fff;font-weight:700;font-size:0.875rem;padding:13px;border-radius:12px;border:none;cursor:pointer;box-shadow:0 4px 14px rgba(19,136,8,0.3);transition:all 0.22s;font-family:'DM Sans',sans-serif;}
+  .btn-submit:hover{box-shadow:0 6px 20px rgba(19,136,8,0.4);transform:translateY(-1px);}
+
+  .file-upload{border:2px dashed #e2e8f0;border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:all 0.2s;background:#f8fafc;}
+  .file-upload:hover{border-color:#138808;background:#f0fdf4;}
+  .file-upload input{opacity:0;position:absolute;}
+  .file-upload-label{font-size:0.8rem;color:#64748b;}
+  .file-upload-label strong{color:#138808;}
+</style>
+
+<div class="page-wrapper">
+
+  <!-- Breadcrumb -->
+  <div style="display:flex;align-items:center;gap:6px;margin-bottom:16px;">
+    <a href="{% url 'view_internships' %}" style="font-size:0.75rem;color:#1a3a6b;text-decoration:none;">← Internships</a>
+    <span style="font-size:0.75rem;color:#94a3b8;">/</span>
+    <span style="font-size:0.75rem;color:#475569;font-weight:500;">Apply for {{ internship.title }}</span>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" id="applicationForm">
+    {% csrf_token %}
+
+    <div class="form-card">
+      <!-- Header -->
+      <div class="form-header">
+        <div style="position:relative;z-index:1;display:flex;align-items:center;gap:14px;">
+          <div style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;">📋</div>
+          <div>
+            <h2 style="font-family:'DM Serif Display',serif;font-size:1.25rem;color:#fff;margin:0 0 4px;">Apply for Internship</h2>
+            <p style="font-size:0.7rem;color:rgba(147,197,253,0.8);text-transform:uppercase;letter-spacing:0.07em;margin:0;">Fill in your details to submit your application</p>
+          </div>
+        </div>
+      </div>
+      <div class="tricolor-strip"></div>
+
+      <div class="form-body">
+
+        <!-- Internship Summary (read-only reference) -->
+        <div class="internship-summary">
+          <h3>{{ internship.title }}</h3>
+          <div>
+            <div class="detail-row"><span class="detail-label">Company</span><span class="detail-value">{{ internship.company_name }}</span></div>
+            <div class="detail-row"><span class="detail-label">Location</span><span class="detail-value">{{ internship.location }} · {{ internship.get_mode_display }}</span></div>
+            <div class="detail-row"><span class="detail-label">Stipend</span><span class="detail-value">₹{{ internship.stipend_amount }}/month</span></div>
+            <div class="detail-row"><span class="detail-label">Duration</span><span class="detail-value">{{ internship.get_duration_display }}</span></div>
+            <div class="detail-row"><span class="detail-label">Mentor</span><span class="detail-value">{{ internship.mentor.full_name }}</span></div>
+          </div>
+        </div>
+
+        <!-- ── Section 1: Personal Information ──────────────────────────────── -->
+        <div class="section-title open" onclick="toggleSection(this)">
+          <span class="icon">👤</span>
+          <h3>Personal Information</h3>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="field-group">
+            <div>
+              <label class="field-label">Full Name</label>
+              <input type="text" class="field-input" value="{{ request.user.full_name }}" readonly style="background:#e2e8f0;">
+            </div>
+            <div>
+              <label class="field-label">Email Address</label>
+              <input type="email" class="field-input" value="{{ request.user.email }}" readonly style="background:#e2e8f0;">
+            </div>
+          </div>
+          <div class="field-group">
+            <div>
+              <label class="field-label">Phone Number <span class="req">*</span></label>
+              <input type="tel" class="field-input" name="phone_number" placeholder="e.g. 9876543210" maxlength="15" required>
+            </div>
+            <div>
+              <label class="field-label">Date of Birth</label>
+              <input type="date" class="field-input" name="date_of_birth">
+            </div>
+          </div>
+          <div class="field-group">
+            <div>
+              <label class="field-label">Gender</label>
+              <select class="field-input" name="gender">
+                <option value="">Select Gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+                <option value="prefer_not_to_say">Prefer Not to Say</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Emergency Contact</label>
+              <input type="tel" class="field-input" name="emergency_contact" placeholder="Alternate contact number" maxlength="15">
+            </div>
+          </div>
+          <div class="field-group single">
+            <div>
+              <label class="field-label">Current Address</label>
+              <textarea class="field-textarea" name="current_address" rows="2" placeholder="Enter your full residential address"></textarea>
+            </div>
+          </div>
+          <div class="field-group">
+            <div>
+              <label class="field-label">LinkedIn URL</label>
+              <input type="url" class="field-input" name="linkedin_url" placeholder="https://linkedin.com/in/yourprofile">
+            </div>
+            <div>
+              <label class="field-label">Portfolio / Website URL</label>
+              <input type="url" class="field-input" name="portfolio_url" placeholder="https://yourportfolio.com">
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section 2: Education Details ─────────────────────────────────── -->
+        <div class="section-title open" onclick="toggleSection(this)">
+          <span class="icon">🎓</span>
+          <h3>Education Details</h3>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="field-group">
+            <div>
+              <label class="field-label">Highest Qualification <span class="req">*</span></label>
+              <select class="field-input" name="qualification" required>
+                <option value="">Select Qualification</option>
+                <option value="class10">Class 10 Pass</option>
+                <option value="class12">Class 12 Pass</option>
+                <option value="iti">ITI Certificate</option>
+                <option value="diploma">Diploma</option>
+                <option value="btech">B.Tech / B.E.</option>
+                <option value="bsc">B.Sc</option>
+                <option value="bcom">B.Com</option>
+                <option value="ba">B.A.</option>
+                <option value="bca">BCA / BBA</option>
+                <option value="graduate">Graduate (Any Stream)</option>
+                <option value="postgraduate">Post Graduate</option>
+                <option value="phd">Ph.D.</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Institution Name</label>
+              <input type="text" class="field-input" name="institution_name" placeholder="e.g. Indian Institute of Technology">
+            </div>
+          </div>
+          <div class="field-group">
+            <div>
+              <label class="field-label">Course / Branch</label>
+              <input type="text" class="field-input" name="course_name" placeholder="e.g. Computer Science & Engineering">
+            </div>
+            <div>
+              <label class="field-label">Passing Year</label>
+              <input type="number" class="field-input" name="passing_year" placeholder="e.g. 2025" min="1950" max="2030">
+            </div>
+          </div>
+          <div class="field-group single">
+            <div>
+              <label class="field-label">CGPA / Percentage</label>
+              <input type="text" class="field-input" name="cgpa_percentage" placeholder="e.g. 8.5 / 85% / A Grade">
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section 3: Skills & Experience ────────────────────────────────── -->
+        <div class="section-title open" onclick="toggleSection(this)">
+          <span class="icon">💡</span>
+          <h3>Skills & Experience</h3>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="field-group single">
+            <div>
+              <label class="field-label">Skills <span class="req">*</span></label>
+              <input type="text" class="field-input" name="skills" placeholder="e.g. Python, Excel, Communication, Data Analysis" required>
+              <p class="field-hint">Separate skills with commas. These help the mentor evaluate your suitability.</p>
+            </div>
+          </div>
+          <div class="field-group single">
+            <div>
+              <label class="field-label">Total Experience</label>
+              <input type="text" class="field-input" name="total_experience" placeholder="e.g. Fresher / 1 Year / 2 Years">
+            </div>
+          </div>
+          <div class="field-group single">
+            <div>
+              <label class="field-label">Certifications / Training</label>
+              <textarea class="field-textarea" name="certifications" rows="2" placeholder="e.g. Python for Data Science - Coursera, Google Analytics Certification"></textarea>
+            </div>
+          </div>
+          <div class="field-group single">
+            <div>
+              <label class="field-label">Projects</label>
+              <textarea class="field-textarea" name="projects" rows="3" placeholder="Briefly describe any relevant projects, internships, or work samples"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section 4: Application Preferences ───────────────────────────── -->
+        <div class="section-title open" onclick="toggleSection(this)">
+          <span class="icon">⚙️</span>
+          <h3>Application Preferences</h3>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="field-group single">
+            <div>
+              <label class="field-label">Cover Letter / Why this internship? <span class="req">*</span></label>
+              <textarea class="field-textarea" name="cover_letter" rows="4" placeholder="Tell the mentor why you are interested in this internship, what you hope to learn, and how you can contribute. Minimum 2-3 sentences." required></textarea>
+              <p class="field-hint">This is your opportunity to stand out. Be specific about your interest in this company and role.</p>
+            </div>
+          </div>
+          <div class="field-group">
+            <div>
+              <label class="field-label">Availability</label>
+              <select class="field-input" name="availability">
+                <option value="">Select Availability</option>
+                <option value="immediately">Immediately</option>
+                <option value="within_2_weeks">Within 2 Weeks</option>
+                <option value="within_1_month">Within 1 Month</option>
+                <option value="after_1_month">After 1 Month</option>
+                <option value="negotiable">Negotiable</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Preferred Start Date</label>
+              <input type="date" class="field-input" name="preferred_start_date">
+            </div>
+          </div>
+          <div class="field-group">
+            <div>
+              <label class="field-label">Preferred Work Mode</label>
+              <select class="field-input" name="preferred_mode">
+                <option value="">Select Mode</option>
+                <option value="remote">Remote</option>
+                <option value="onsite">On-Site</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="any">Any</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Languages Known</label>
+              <input type="text" class="field-input" name="languages_known" placeholder="e.g. English, Hindi, Marathi">
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section 5: Resume Upload ─────────────────────────────────────── -->
+        <div class="section-title open" onclick="toggleSection(this)">
+          <span class="icon">📄</span>
+          <h3>Resume Upload</h3>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="field-group single">
+            <div>
+              <label class="field-label">Upload Resume (PDF, DOC, DOCX) — Max 5MB</label>
+              <div class="file-upload" style="position:relative;">
+                <input type="file" name="resume" accept=".pdf,.doc,.docx" onchange="handleFileSelect(this)">
+                <div style="pointer-events:none;">
+                  <div style="font-size:2rem;margin-bottom:6px;">📎</div>
+                  <p class="file-upload-label" id="fileLabel">Click to upload or drag & drop<br><strong>PDF, DOC, or DOCX</strong> (Max 5MB)</p>
+                </div>
+              </div>
+              <p class="field-hint">Uploading a resume is optional but recommended. It increases your chances of selection.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Submit Buttons ───────────────────────────────────────────────── -->
+        <div style="display:flex;gap:12px;margin-top:8px;">
+          <a href="{% url 'view_internships' %}" class="btn-cancel">Cancel</a>
+          <button type="submit" class="btn-submit">✓ Submit Application</button>
+        </div>
+
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+  function toggleSection(el) {
+    el.classList.toggle('open');
+    const content = el.nextElementSibling;
+    if (content) {
+      content.style.display = content.style.display === 'none' ? 'block' : 'none';
+    }
+  }
+
+  function handleFileSelect(input) {
+    const file = input.files[0];
+    const label = document.getElementById('fileLabel');
+    if (file) {
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+      label.innerHTML = `<strong>${file.name}</strong> (${sizeMB} MB)`;
+    }
+  }
+
+  // Form validation
+  document.getElementById('applicationForm').addEventListener('submit', function(e) {
+    const requiredFields = this.querySelectorAll('[required]');
+    let valid = true;
+    requiredFields.forEach(field => {
+      if (!field.value.trim()) {
+        field.style.borderColor = '#dc2626';
+        valid = false;
+      } else {
+        field.style.borderColor = '#e2e8f0';
+      }
+    });
+    if (!valid) {
+      e.preventDefault();
+      alert('Please fill in all required fields.');
+    }
+
+    // File size validation
+    const fileInput = this.querySelector('input[type="file"]');
+    if (fileInput && fileInput.files[0]) {
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (fileInput.files[0].size > maxSize) {
+        e.preventDefault();
+        alert('File size must be under 5 MB.');
+      }
+    }
+  });
+</script>
+{% endblock %}

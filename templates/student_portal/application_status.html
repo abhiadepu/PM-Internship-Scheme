@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% block title %}My Applications — PM Internship Scheme{% endblock %}
+
+{% block nav %}
+<style>
+.student-nav-link{
+  display:inline-flex;
+  align-items:center;
+  padding:8px 14px;
+  font-size:0.8rem;
+  font-weight:500;
+  color:#64748b;
+  border-bottom:2px solid transparent;
+  text-decoration:none;
+}
+.student-nav-link:hover{color:#1a3a6b;background:#f8fafc;}
+.student-nav-link.active{
+  color:#1a3a6b;
+  font-weight:700;
+  border-bottom-color:#FF9933;
+  background:#FFF3E0;
+}
+</style>
+
+<nav class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4">
+    <div class="flex items-center justify-between h-12">
+
+       <div class="flex overflow-x-auto">
+        <a href="{% url 'student_dashboard' %}" class="student-nav-link">Dashboard</a>
+        <a href="{% url 'prediction' %}" class="student-nav-link">Prediction</a>
+        <a href="{% url 'view_internships' %}" class="student-nav-link">Internships</a>
+        <a href="{% url 'application_status' %}" class="student-nav-link active">Applications</a>
+        <a href="{% url 'learn_classes' %}" class="student-nav-link">Classes</a>
+        <a href="{% url 'my_profile' %}" class="student-nav-link">Profile</a>
+        <a href="{% url 'submit_feedback' %}" class="student-nav-link">Feedback</a>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div style="width:28px;height:28px;border-radius:50%;background:#1a3a6b;color:#fff;
+        font-size:0.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;">
+          {{ request.user.full_name|first|upper }}
+        </div>
+        <a href="{% url 'student_logout' %}"
+           class="px-3 py-1.5 text-xs font-bold text-red-600 border border-red-200 rounded-lg
+           hover:bg-red-600 hover:text-white transition-all">Logout</a>
+      </div>
+
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<style>
+.page-wrapper{max-width:960px;margin:0 auto;padding:32px 16px;}
+
+.summary{
+  background:linear-gradient(145deg,#0a5c06,#138808);
+  border-radius:18px;
+  padding:22px;
+  color:#fff;
+  margin-bottom:24px;
+}
+
+.app-card{
+  background:#fff;
+  border-radius:16px;
+  border:1px solid #e2e8f0;
+  margin-bottom:20px;
+  overflow:hidden;
+  transition:0.2s;
+}
+.app-card:hover{
+  box-shadow:0 10px 28px rgba(0,0,0,0.08);
+  transform:translateY(-2px);
+}
+
+.card-bar{
+  height:3px;
+  background:linear-gradient(90deg,#FF9933,#138808);
+}
+
+.status{
+  font-size:0.72rem;
+  font-weight:700;
+  padding:4px 12px;
+  border-radius:100px;
+}
+
+.pending{background:#fef9c3;color:#a16207;}
+.approved{background:#dcfce7;color:#15803d;}
+.rejected{background:#fee2e2;color:#dc2626;}
+
+.meta{font-size:0.78rem;color:#64748b;}
+.empty{text-align:center;padding:80px;color:#94a3b8;}
+
+/* Expandable detail sections */
+.app-details{margin-top:16px;display:none;}
+.app-details.open{display:block;}
+
+.detail-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:12px;}
+.detail-section h4{font-family:'DM Serif Display',serif;font-size:0.9rem;color:#1a3a6b;margin:0 0 10px;font-weight:400;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+@media(max-width:600px){.detail-grid{grid-template-columns:1fr;}}
+.detail-item{font-size:0.8rem;}
+.detail-item .label{font-weight:700;color:#94a3b8;text-transform:uppercase;font-size:0.65rem;letter-spacing:0.06em;}
+.detail-item .value{color:#334155;font-weight:500;margin-top:1px;}
+.detail-item.full{grid-column:1/-1;}
+
+.toggle-btn{font-size:0.75rem;font-weight:700;color:#138808;cursor:pointer;padding:6px 14px;border:1.5px solid #bbf7d0;border-radius:8px;background:#f0fdf4;transition:all 0.2s;display:inline-block;}
+.toggle-btn:hover{background:#dcfce7;}
+
+.badge{display:inline-block;background:#eff6ff;color:#1d4ed8;font-size:0.65rem;font-weight:700;padding:2px 8px;border-radius:100px;border:1px solid #bfdbfe;margin-top:2px;}
+</style>
+
+
+<div class="page-wrapper">
+
+<!-- SUMMARY -->
+<div class="summary">
+  <h2 style="margin:0 0 6px;">📄 My Internship Applications</h2>
+  <p style="margin:0;font-size:0.85rem;">
+    Total: {{ total }} |
+    Pending: {{ pending }} |
+    Approved: {{ approved }} |
+    Rejected: {{ rejected }}
+  </p>
+</div>
+
+
+{% if applications %}
+
+  {% for app in applications %}
+  <div class="app-card" id="app-{{ app.pk }}">
+    <div class="card-bar"></div>
+
+    <div style="padding:20px;">
+
+      <!-- TITLE -->
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h3 style="margin:0;color:#1a3a6b;">
+            {{ app.internship.title }}
+          </h3>
+          <p class="meta">
+            {{ app.internship.company_name }} ·
+            {{ app.internship.location }}
+          </p>
+        </div>
+
+        <!-- STATUS BADGE -->
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span class="status {{ app.status }}">
+            {{ app.status|title }}
+          </span>
+          <button class="toggle-btn" onclick="toggleDetails('{{ app.pk }}')">
+            📋 View My Application
+          </button>
+        </div>
+      </div>
+
+      <!-- DETAILS -->
+      <div style="margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+
+        <div class="meta">
+          <strong>Mentor:</strong><br>
+          {{ app.internship.mentor.full_name }}
+        </div>
+
+        <div class="meta">
+          <strong>Stipend:</strong><br>
+          ₹{{ app.internship.stipend_amount }}/month
+        </div>
+
+        <div class="meta">
+          <strong>Applied On:</strong><br>
+          {{ app.applied_at|date:"d M Y" }}
+        </div>
+
+      </div>
+
+      <!-- Mentor response (if any) -->
+      {% if app.status_message %}
+      <div style="margin-top:14px;background:{% if app.status == 'approved' %}#f0fdf4{% elif app.status == 'rejected' %}#fff1f2{% else %}#fefce8{% endif %};border-radius:10px;padding:12px 14px;border-left:3px solid {% if app.status == 'approved' %}#16a34a{% elif app.status == 'rejected' %}#dc2626{% else %}#d97706{% endif %};">
+        <p style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;margin:0 0 4px;color:#94a3b8;">Message from Mentor</p>
+        <p style="font-size:0.825rem;color:#334155;margin:0;line-height:1.6;">{{ app.status_message }}</p>
+        {% if app.mentor_feedback %}
+        <p style="font-size:0.825rem;color:#64748b;margin:6px 0 0;font-style:italic;">{{ app.mentor_feedback }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- ── Expandable Application Details ─────────────────────────── -->
+      <div class="app-details" id="details-{{ app.pk }}">
+
+        <!-- Personal Info -->
+        <div class="detail-section">
+          <h4>👤 Personal Information</h4>
+          <div class="detail-grid">
+            <div class="detail-item"><div class="label">Phone</div><div class="value">{{ app.phone_number|default:"Not provided" }}</div></div>
+            <div class="detail-item"><div class="label">DOB</div><div class="value">{% if app.date_of_birth %}{{ app.date_of_birth|date:"d M Y" }}{% else %}Not provided{% endif %}</div></div>
+            <div class="detail-item"><div class="label">Gender</div><div class="value">{{ app.get_gender_display|default:"Not provided" }}</div></div>
+            <div class="detail-item"><div class="label">Emergency Contact</div><div class="value">{{ app.emergency_contact|default:"Not provided" }}</div></div>
+            <div class="detail-item full"><div class="label">Address</div><div class="value">{{ app.current_address|default:"Not provided" }}</div></div>
+            <div class="detail-item"><div class="label">LinkedIn</div><div class="value">{% if app.linkedin_url %}<a href="{{ app.linkedin_url }}" target="_blank" style="color:#1d4ed8;">{{ app.linkedin_url|truncatechars:35 }}</a>{% else %}Not provided{% endif %}</div></div>
+            <div class="detail-item"><div class="label">Portfolio</div><div class="value">{% if app.portfolio_url %}<a href="{{ app.portfolio_url }}" target="_blank" style="color:#1d4ed8;">{{ app.portfolio_url|truncatechars:35 }}</a>{% else %}Not provided{% endif %}</div></div>
+          </div>
+        </div>
+
+        <!-- Education -->
+        <div class="detail-section">
+          <h4>🎓 Education Details</h4>
+          <div class="detail-grid">
+            <div class="detail-item"><div class="label">Qualification</div><div class="value">{% if app.qualification %}{{ app.get_qualification_display }}{% else %}Not provided{% endif %}</div></div>
+            <div class="detail-item"><div class="label">Passing Year</div><div class="value">{{ app.passing_year|default:"Not provided" }}</div></div>
+            <div class="detail-item full"><div class="label">Institution</div><div class="value">{{ app.institution_name|default:"Not provided" }}</div></div>
+            <div class="detail-item full"><div class="label">Course / Branch</div><div class="value">{{ app.course_name|default:"Not provided" }}</div></div>
+            <div class="detail-item"><div class="label">CGPA / Percentage</div><div class="value">{{ app.cgpa_percentage|default:"Not provided" }}</div></div>
+            <div class="detail-item"><div class="label">Languages</div><div class="value">{{ app.languages_known|default:"Not provided" }}</div></div>
+          </div>
+        </div>
+
+        <!-- Skills & Experience -->
+        <div class="detail-section">
+          <h4>💡 Skills & Experience</h4>
+          <div class="detail-grid">
+            <div class="detail-item full">
+              <div class="label">Skills</div>
+              <div class="value">
+                {% if app.skills %}
+                  {% for skill in app.get_skills_list %}
+                    <span class="badge">{{ skill }}</span>
+                  {% endfor %}
+                {% else %}Not provided{% endif %}
+              </div>
+            </div>
+            <div class="detail-item full"><div class="label">Experience</div><div class="value">{{ app.total_experience|default:"Not provided" }}</div></div>
+            <div class="detail-item full"><div class="label">Certifications</div><div class="value">{{ app.certifications|default:"Not provided" }}</div></div>
+            <div class="detail-item full"><div class="label">Projects</div><div class="value">{{ app.projects|default:"Not provided" }}</div></div>
+          </div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="detail-section">
+          <h4>⚙️ Application Preferences</h4>
+          <div class="detail-grid">
+            <div class="detail-item"><div class="label">Availability</div><div class="value">{% if app.availability %}{{ app.get_availability_display }}{% else %}Not provided{% endif %}</div></div>
+            <div class="detail-item"><div class="label">Preferred Start Date</div><div class="value">{% if app.preferred_start_date %}{{ app.preferred_start_date|date:"d M Y" }}{% else %}Not provided{% endif %}</div></div>
+            <div class="detail-item"><div class="label">Preferred Mode</div><div class="value">{{ app.preferred_mode|default:"Not provided" }}</div></div>
+            <div class="detail-item"><div class="label">Resume</div><div class="value">{% if app.resume %}<a href="{{ app.resume.url }}" target="_blank" style="color:#138808;font-weight:600;">📄 Download Resume</a>{% else %}Not uploaded{% endif %}</div></div>
+          </div>
+        </div>
+
+        <!-- Cover Letter -->
+        {% if app.cover_letter %}
+        <div class="detail-section">
+          <h4>✉️ Cover Letter</h4>
+          <p style="font-size:0.825rem;color:#334155;line-height:1.7;margin:0;white-space:pre-wrap;">{{ app.cover_letter }}</p>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+{% else %}
+
+<div class="empty">
+  <div style="font-size:3rem;">📭</div>
+  <h3>No Applications Yet</h3>
+  <p>You haven't applied to any internships.</p>
+
+  <a href="{% url 'view_internships' %}"
+     style="display:inline-block;margin-top:16px;
+     background:#138808;color:#fff;padding:10px 22px;
+     border-radius:10px;text-decoration:none;font-weight:700;">
+     Browse Internships
+  </a>
+</div>
+
+{% endif %}
+
+</div>
+
+<script>
+function toggleDetails(pk) {
+  var el = document.getElementById('details-' + pk);
+  if (el) {
+    el.classList.toggle('open');
+  }
+}
+</script>
+{% endblock %}
